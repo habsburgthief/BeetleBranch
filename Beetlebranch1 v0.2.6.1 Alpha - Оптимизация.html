@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Beetlebranch1 v0.2.6.1 Alpha</title>
+    <style>
+        body { 
+            margin: 0; background: #000; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+        }
+        canvas { display: block; transition: filter 0.2s; }
+        
+        .ui-element { position: fixed; z-index: 10; pointer-events: auto; }
+        
+        .glass-panel {
+            background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border-radius: 15px; color: white; box-sizing: border-box;
+        }
+
+        #ui { top: 10px; left: 10px; padding: 12px; font-size: 13px; min-width: 140px; cursor: pointer; }
+        #effs { margin-top: 5px; font-weight: bold; font-size: 12px; text-shadow: 1px 1px 2px black; }
+        #weatherUI { top: 70px; right: 10px; text-align: right; font-size: 11px; padding: 8px; font-weight: bold; text-shadow: 1px 1px 3px black; }
+
+        #minimapUI {
+            bottom: 10px; left: 10px; width: 120px; height: 120px; padding: 5px; cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+        }
+        #minimapCanvas { border-radius: 10px; background: rgba(0,0,0,0.8); }
+
+        .btn {
+            position: fixed; padding: 15px; background: linear-gradient(135deg, #ffb74d, #f57c00);
+            border: 2px solid rgba(255,255,255,0.5); color: white; border-radius: 15px; 
+            font-weight: bold; cursor: pointer; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+        .btn:active { transform: scale(0.95); }
+        #pBtn { top: 10px; right: 10px; padding: 12px 20px; }
+        #dBtn { bottom: 30px; right: 30px; width: 75px; height: 75px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f06292, #d81b60); border: 3px solid rgba(255,255,255,0.7); }
+        
+        #menu, #deathScreen, #uiEditorMode, #fullMapMode, #customAlert {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            z-index: 100; flex-direction: column; align-items: center; justify-content: center; color: white;
+        }
+        #deathScreen { z-index: 200; background: rgba(80,0,0,0.9); }
+        
+        /* Исправление блюра: Убрано размытие фона для редактора UI, чтобы интерфейс было видно четко */
+        #uiEditorMode { z-index: 50; background: rgba(0, 150, 255, 0.1); backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; border: 5px solid #2196f3; box-sizing: border-box; }
+        #uiEditorOverlay { position: absolute; top: 20px; text-align: center; width: 100%; font-size: 20px; font-weight: bold; text-shadow: 2px 2px black;}
+
+        .box { background: #2a2a2a; padding: 20px; border-radius: 20px; text-align: center; border: 2px solid #ff9800; width: 85%; max-width: 450px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .sub-btn { margin: 6px; padding: 12px; background: #444; border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 10px; cursor: pointer; display: inline-block; font-size: 13px; font-weight: bold; transition: 0.2s;}
+        .sub-btn:active { background: #666; }
+        
+        #sleepMsg { position: fixed; bottom: 150px; width: 100%; text-align: center; color: #00ffff; font-size: 22px; font-weight: bold; display: none; pointer-events: none; text-shadow: 0px 0px 10px rgba(0,255,255,0.8); z-index: 5;}
+        
+        .tab-content { display: none; text-align: left; font-size: 14px; margin-top: 15px; background: #1f1f1f; padding: 15px; border-radius: 12px; border: 1px solid #333; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; font-size: 13px; border-bottom: 1px solid #333; padding-bottom: 8px;}
+        input[type="checkbox"] { transform: scale(1.4); margin-right: 5px;}
+        input[type="range"] { width: 100%; margin-top: 8px; }
+        input[type="text"] { width: 80%; padding: 12px; margin: 10px 0; border-radius: 8px; border: none; background: #111; color: white; font-size: 16px; text-transform: uppercase; text-align: center; border: 1px solid #555;}
+
+        .trend-up { color: #4caf50; font-weight: bold; }
+        .trend-down { color: #f44336; font-weight: bold; }
+        .trend-flat { color: #9e9e9e; }
+
+        .info-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; background: #2196f3; color: white; border-radius: 50%; font-size: 12px; font-weight: bold; margin-left: 8px; cursor: pointer; border: 1px solid white; box-shadow: 0 0 5px black; }
+        
+        #fullMapCanvas { border: 3px solid #fff; border-radius: 15px; background: #000; max-width: 95vw; max-height: 70vh;}
+
+        /* Кастомный алерт (чтобы не сбивать полноэкранный режим) */
+        #customAlert { z-index: 1000; background: rgba(0,0,0,0.8); backdrop-filter: none; }
+        #customAlertBox { background: #333; border: 2px solid #2196f3; padding: 20px; border-radius: 15px; width: 80%; max-width: 300px; text-align: center; box-shadow: 0 5px 15px black; }
+        
+        /* Debug Меню */
+        #debugUI { position: fixed; top: 10px; left: 160px; color: lime; background: rgba(0,0,0,0.7); padding: 5px; font-size: 10px; font-family: monospace; border: 1px solid lime; z-index: 9999; display: none; pointer-events: none;}
+
+        /* Слой для Вспышек. Z-index будет меняться из кода */
+        #flashLayer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; display: none;}
+    </style>
+</head>
+<body>
+
+    <div id="flashLayer"></div>
+
+    <div id="debugUI">
+        FPS: <span id="fps_v">0</span><br>
+        X: <span id="dx_v">0</span> Y: <span id="dy_v">0</span><br>
+        Enemies: <span id="de_v">0</span>
+    </div>
+
+    <!-- Игровой UI -->
+    <div id="ui" class="ui-element glass-panel" onclick="openStatsBoard()">
+        <div id="hp_v">❤️ Жизнь: 100</div>
+        <div id="fo_v">🍏 Еда: 100</div>
+        <div id="wa_v">💧 Вода: 100</div>
+        <div id="cl_v">✨ Чистота: 100</div>
+        <div id="en_v" style="color: #ffeb3b;">⚡ Бодрость: 100</div>
+        <div id="bt_temp_v" style="color: #ff5722; font-weight: bold;">🌡️ Тело: 20.0°C</div>
+        <hr style="border-color: #444;">
+        <div id="day_v">📅 День: 1</div>
+        <div id="cy_v">☀️ Раннее утро</div>
+        <div id="tm_v" style="font-size: 11px; opacity: 0.7;">Смена через: 40с</div>
+        <div id="effs"></div>
+    </div>
+
+    <div id="weatherUI" class="ui-element glass-panel">
+        <div id="wt_air" style="color: #ffb74d;">Возд: 20.5°C</div>
+        <div id="wt_hum" style="color: #4fc3f7;">Влаж: 50.0%</div>
+        <div id="wt_water" style="color: #81d4fa;">Вода: 20.5°C</div>
+        <div id="wt_moon" style="color: #ffffff;">Луна: Прибывающая</div>
+    </div>
+
+    <div id="minimapUI" class="ui-element glass-panel" onclick="openFullMap()">
+        <canvas id="minimapCanvas" width="110" height="110"></canvas>
+    </div>
+
+    <div id="sleepMsg">💤 СПЯЧКА: ВРЕМЯ УСКОРЯЕТСЯ <span id="accel_v">x1</span></div>
+    <div id="pBtn" class="ui-element btn" onclick="pauseGame()">ПАУЗА</div>
+    <div id="dBtn" class="ui-element btn">РЫВОК</div>
+
+    <div id="uiEditorMode">
+        <div id="uiEditorOverlay">
+            ПЕРЕТАСКИВАЙТЕ ЭЛЕМЕНТЫ<br>
+            <button style="pointer-events:auto; margin-top:20px; padding:12px 25px; background:#f44336; border:2px solid white; color:white; border-radius:12px; font-weight:bold;" onclick="resetUI()">СБРОСИТЬ ПО УМОЛЧАНИЮ</button><br>
+            <button style="pointer-events:auto; margin-top:10px; padding:12px 25px; background:#4caf50; border:2px solid white; color:white; border-radius:12px; font-weight:bold;" onclick="closeUIEditor()">СОХРАНИТЬ И ВЫЙТИ</button>
+        </div>
+    </div>
+
+    <div id="fullMapMode">
+        <h2 style="margin-top: 0; color: #fff; text-shadow: 2px 2px 4px black;">КАРТА МИРА</h2>
+        <canvas id="fullMapCanvas" width="300" height="300"></canvas>
+        <button style="margin-top:20px; padding:12px 30px; background:#e91e63; border:2px solid white; color:white; border-radius:12px; font-weight:bold; cursor:pointer;" onclick="closeFullMap()">ВЕРНУТЬСЯ</button>
+    </div>
+
+    <!-- Кастомный Alert (Подсказки "i") -->
+    <div id="customAlert" onclick="closeAlert()">
+        <div id="customAlertBox">
+            <h3 style="margin-top:0; color:#2196f3;">Подсказка</h3>
+            <p id="customAlertText" style="font-size:14px; line-height:1.5;"></p>
+            <span style="font-size:12px; color:#aaa; margin-top:10px; display:block;">(Нажмите куда угодно, чтобы закрыть)</span>
+        </div>
+    </div>
+
+    <!-- Главное Меню -->
+    <div id="menu">
+        <div class="box">
+            <h2 id="mTitle" style="margin-top:0; color: #ff9800;">ПАУЗА (v0.2.6.1)</h2>
+            <div id="mainBtns">
+                <div class="sub-btn" onclick="showTab('statusTab')">СТАТУС</div>
+                <div class="sub-btn" onclick="showTab('infoTab')">ИНФО / ГАЙД</div>
+                <div class="sub-btn" style="background:#2196f3" onclick="showTab('settingsTab')">НАСТРОЙКИ</div>
+                <div class="sub-btn" style="background:#9c27b0" onclick="showTab('cheatTab')">ЧИТЫ</div>
+                <div class="sub-btn" style="background:#4caf50; padding: 15px; font-size: 16px;" onclick="resume()">В ИГРУ</div>
+            </div>
+            
+            <div id="statusTab" class="tab-content">
+                <b style="color:#ff9800;">Состояние:</b><p id="statText"></p>
+                <button onclick="hideTabs()" class="sub-btn">Назад</button>
+            </div>
+            
+            <div id="infoTab" class="tab-content" style="text-align: center;">
+                <b style="color:#ff9800; font-size:16px;">БАЗА ЗНАНИЙ</b><br><br>
+                <div class="sub-btn" onclick="showGuide('update')">Патчноут (v0.2.6.1)</div>
+                <div class="sub-btn" onclick="showGuide('spawn')">Спавн</div>
+                <div class="sub-btn" onclick="showGuide('creatures')">Существа</div>
+                <div class="sub-btn" onclick="showGuide('objects')">Объекты</div>
+                <div class="sub-btn" onclick="showGuide('params')">Параметры</div>
+                <div class="sub-btn" onclick="showGuide('effects')">Эффекты</div>
+                <div class="sub-btn" onclick="showGuide('time')">Дни и Время</div>
+                <div class="sub-btn" onclick="showGuide('env')">Среда (Погода)</div>
+                <div class="sub-btn" onclick="showGuide('surv')">Выживание</div>
+                <br><button onclick="hideTabs()" class="sub-btn" style="margin-top:15px; background:#e91e63;">Назад в Меню</button>
+            </div>
+
+            <div id="guideTextTab" class="tab-content">
+                <h3 id="gTitle" style="color:#ff9800; margin-top:0;"></h3>
+                <p id="gText" style="line-height:1.5;"></p>
+                <button onclick="showTab('infoTab')" class="sub-btn">Назад к списку</button>
+            </div>
+
+            <div id="settingsTab" class="tab-content">
+                <b style="color:#ff9800;">Настройки Игры:</b>
+                <button onclick="toggleFullScreen()" class="sub-btn" style="width:100%; margin-top:10px;">Вкл/Выкл Полный Экран</button>
+                <button onclick="startUIEditor()" class="sub-btn" style="width:100%; background:#ff9800; margin-top:5px; color:black;">Режим Редактора UI (Перемещение)</button>
+                
+                <div style="margin: 10px 0;">Камера: <span id="zVal">0.8</span><input type="range" id="zRange" min="0.25" max="2.0" step="0.05" value="0.8" oninput="updSettings()"></div>
+                <div style="margin: 10px 0;">Яркость Мира: <span id="bVal">1.0</span><input type="range" id="bRange" min="0.3" max="2.0" step="0.1" value="1.0" oninput="updSettings()"></div>
+                
+                <div style="margin: 10px 0; padding-top:10px; border-top: 1px solid #444;">
+                    Прозрачность UI: <span id="uiOpVal">1.0</span><input type="range" id="uiOpRange" min="0.2" max="1.0" step="0.1" value="1.0" oninput="updSettings()">
+                </div>
+                <div style="margin: 10px 0;">Размер UI (%): <span id="uiScVal">100</span><input type="range" id="uiScRange" min="50" max="150" step="10" value="100" oninput="updSettings()"></div>
+                <div style="margin: 10px 0;">
+                    Яркость Вспышек: <span id="flVal">100%</span>
+                    <span class="info-icon" onclick="showAlert('Насколько прозрачными будут вспышки урона, яда и сна.')">i</span>
+                    <input type="range" id="flRange" min="0" max="2.0" step="0.1" value="1.0" oninput="updSettings()">
+                </div>
+
+                <div class="setting-row"><span>UI поверх Эффектов <span class="info-icon" onclick="showAlert('Если включено, кнопки интерфейса не будут перекрываться красными вспышками при уроне.')">i</span></span><input type="checkbox" id="c_uiTop" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Всплывающий Урон <span class="info-icon" onclick="showAlert('Отображать вылетающие красные цифры урона над сущностями.')">i</span></span><input type="checkbox" id="c_dmgTxt" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Мини-карта <span class="info-icon" onclick="showAlert('Показывать радар.')">i</span></span><input type="checkbox" id="c_map" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Слежение Карты <span class="info-icon" onclick="showAlert('ВКЛ: Карта всегда центрируется на жуке и ограничивается краями мира. ВЫКЛ: Карта показывает весь мир целиком.')">i</span></span><input type="checkbox" id="c_mapFollow" checked onchange="updSettings()"></div>
+                <div class="setting-row" style="color:lime;"><span>Debug Меню (FPS)</span><input type="checkbox" id="c_debug" onchange="updSettings()"></div>
+                
+                <div class="setting-row" style="margin-top:15px; border-top:1px solid #555; padding-top:10px;"><span>Виджет: Темп. воздуха</span><input type="checkbox" id="c_air" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Виджет: Влажность</span><input type="checkbox" id="c_hum" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Виджет: Темп. воды</span><input type="checkbox" id="c_wat" checked onchange="updSettings()"></div>
+                <div class="setting-row"><span>Виджет: Фаза луны</span><input type="checkbox" id="c_moon" checked onchange="updSettings()"></div>
+                <button onclick="hideTabs()" class="sub-btn" style="margin-top:10px; width:100%;">Назад</button>
+            </div>
+
+            <div id="cheatTab" class="tab-content" style="text-align:center;">
+                <b style="color:#9c27b0;">Ввод Чит-кода:</b><br>
+                <input type="text" id="cheatInput" placeholder="Код..."><br>
+                <div class="sub-btn" style="background:#e91e63; width:80%;" onclick="applyCheat()">ВВЕСТИ</div>
+                <p id="cheatMsg" style="color:yellow; font-size:12px; height: 15px;"></p>
+                <button onclick="hideTabs()" class="sub-btn" style="margin-top:10px;">Назад</button>
+            </div>
+
+            <div id="statsDetailsTab" class="tab-content">
+                <b style="font-size:16px; color:#ff9800;">Анализ Состояния:</b>
+                <div id="trendContent" style="margin-top:10px; line-height: 1.8;"></div>
+                <button onclick="hideTabs()" class="sub-btn" style="margin-top:15px; width:100%;">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deathScreen">
+        <h1 style="color: #ff4c4c; font-size: 45px; margin-bottom: 5px; text-shadow: 2px 2px 5px black;">ВЫ ПОГИБЛИ</h1>
+        <p id="deathReason" style="margin-bottom: 30px; font-size: 18px; font-weight:bold;"></p>
+        <div class="sub-btn" style="background:#e91e63; font-size: 20px; padding: 15px 40px; box-shadow: 0 0 15px #e91e63;" onclick="location.reload()">ИГРАТЬ СНОВА</div>
+    </div>
+
+    <canvas id="g"></canvas>
+
+<script>
+    const canvas = document.getElementById('g'); const ctx = canvas.getContext('2d');
+    const mmCanvas = document.getElementById('minimapCanvas'); const mctx = mmCanvas.getContext('2d');
+    const fmCanvas = document.getElementById('fullMapCanvas'); const fmctx = fmCanvas.getContext('2d');
+    
+    let isPaused = false, isDead = false, zoom = 0.8, brightness = 1.0, showMap = true, uiOpacity = 1.0, uiScale = 1.0;
+    let uiEditMode = false, mapFollowsPlayer = true, showDmgText = true, flashMultiplier = 1.0, showDebug = false;
+    
+    let damageFlash = 0, sleepFlash = 0, poisonFlash = 0;
+    let isGodMode = false, isHardMode = false;
+    let regenCombo = 0;
+
+    let statsHistory = { hp: 100, f: 100, w: 100, c: 100, e: 100 };
+    let statsDiff = { hp: 0, f: 0, w: 0, c: 0, e: 0 };
+    let floatingTexts = [];
+
+    let lastFpsTime = performance.now(), framesCount = 0, currentFps = 0;
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(()=>{}); } 
+        else { document.exitFullscreen().catch(()=>{}); }
+    }
+
+    function updSettings() {
+        zoom = parseFloat(document.getElementById('zRange').value); document.getElementById('zVal').innerText = zoom;
+        brightness = parseFloat(document.getElementById('bRange').value); document.getElementById('bVal').innerText = brightness.toFixed(1);
+        canvas.style.filter = "brightness(" + brightness + ")";
+        
+        uiOpacity = parseFloat(document.getElementById('uiOpRange').value); document.getElementById('uiOpVal').innerText = uiOpacity;
+        uiScale = parseFloat(document.getElementById('uiScRange').value) / 100; document.getElementById('uiScVal').innerText = Math.round(uiScale*100);
+        flashMultiplier = parseFloat(document.getElementById('flRange').value); document.getElementById('flVal').innerText = Math.round(flashMultiplier*100) + "%";
+        
+        let uiElements = document.getElementsByClassName('ui-element');
+        for(let i=0; i<uiElements.length; i++) {
+            uiElements[i].style.opacity = uiOpacity;
+            uiElements[i].style.transform = "scale(" + uiScale + ")";
+            uiElements[i].style.transformOrigin = "bottom left";
+        }
+        document.getElementById('ui').style.transformOrigin = "top left";
+        document.getElementById('weatherUI').style.transformOrigin = "top right";
+        document.getElementById('pBtn').style.transformOrigin = "top right";
+        document.getElementById('dBtn').style.transformOrigin = "bottom right";
+
+        showMap = document.getElementById('c_map').checked; document.getElementById('minimapUI').style.display = showMap ? 'flex' : 'none';
+        mapFollowsPlayer = document.getElementById('c_mapFollow').checked;
+        showDmgText = document.getElementById('c_dmgTxt').checked;
+        showDebug = document.getElementById('c_debug').checked; document.getElementById('debugUI').style.display = showDebug ? 'block' : 'none';
+
+        document.getElementById('flashLayer').style.zIndex = document.getElementById('c_uiTop').checked ? "5" : "15";
+
+        document.getElementById('wt_air').style.display = document.getElementById('c_air').checked ? 'block' : 'none';
+        document.getElementById('wt_hum').style.display = document.getElementById('c_hum').checked ? 'block' : 'none';
+        document.getElementById('wt_water').style.display = document.getElementById('c_wat').checked ? 'block' : 'none';
+        document.getElementById('wt_moon').style.display = document.getElementById('c_moon').checked ? 'block' : 'none';
+    }
+
+    // Кастомный Внутриигровой Alert (без блокировки полного экрана)
+    function showAlert(text) {
+        document.getElementById('customAlertText').innerText = text;
+        document.getElementById('customAlert').style.display = 'flex';
+    }
+    function closeAlert() { document.getElementById('customAlert').style.display = 'none'; }
+
+    // РЕДАКТОР UI
+    let draggedItem = null, offsetX = 0, offsetY = 0;
+    function startUIEditor() {
+        uiEditMode = true; hideTabs(); document.getElementById('menu').style.display = 'none';
+        document.getElementById('uiEditorMode').style.display = 'flex';
+        let uiElements = document.getElementsByClassName('ui-element');
+        for(let i=0; i<uiElements.length; i++) { uiElements[i].style.borderColor = "yellow"; uiElements[i].style.borderStyle = "dashed"; }
+    }
+    function closeUIEditor() {
+        uiEditMode = false; document.getElementById('uiEditorMode').style.display = 'none';
+        let uiElements = document.getElementsByClassName('ui-element');
+        for(let i=0; i<uiElements.length; i++) { uiElements[i].style.borderColor = "transparent"; uiElements[i].style.borderStyle = "solid"; }
+        document.getElementById('menu').style.display = 'flex'; showTab('settingsTab');
+    }
+    function resetUI() {
+        document.getElementById('ui').style.top = "10px"; document.getElementById('ui').style.left = "10px";
+        document.getElementById('pBtn').style.top = "10px"; document.getElementById('pBtn').style.left = (window.innerWidth - 100) + "px";
+        document.getElementById('dBtn').style.top = (window.innerHeight - 100) + "px"; document.getElementById('dBtn').style.left = (window.innerWidth - 100) + "px";
+        document.getElementById('weatherUI').style.top = "70px"; document.getElementById('weatherUI').style.left = (window.innerWidth - 150) + "px";
+        document.getElementById('minimapUI').style.top = "auto"; document.getElementById('minimapUI').style.bottom = "10px"; document.getElementById('minimapUI').style.left = "10px";
+    }
+
+    document.addEventListener('touchstart', function(e) {
+        if (!uiEditMode) return;
+        let t = e.touches[0]; let el = document.elementFromPoint(t.clientX, t.clientY); if(!el) return;
+        let uiEl = el.closest ? el.closest('.ui-element') : null;
+        if (uiEl) { draggedItem = uiEl; let rect = uiEl.getBoundingClientRect(); offsetX = t.clientX - rect.left; offsetY = t.clientY - rect.top; }
+    });
+    document.addEventListener('touchmove', function(e) {
+        if (!uiEditMode || !draggedItem) return; let t = e.touches[0];
+        draggedItem.style.left = (t.clientX - offsetX) + 'px'; draggedItem.style.top = (t.clientY - offsetY) + 'px';
+        draggedItem.style.right = "auto"; draggedItem.style.bottom = "auto";
+    });
+    document.addEventListener('touchend', function() { draggedItem = null; });
+
+    // БАЗА ЗНАНИЙ
+    const guides = {
+        'update': { title: "Что нового в v0.2.6.1 Alpha?", text: "— Исправлено мигание: враги теперь плавно пульсируют прозрачностью при оглушении.<br>— Грязь: коричневые пятна на спине жука при Чистоте < 50, и полная коричневость ровно при 0.<br>— Стрелка жука на карте увеличена в 2 раза.<br>— Блюр убран в режиме редактора UI для удобства.<br>— Внутриигровые подсказки вместо системных, чтобы не выбивать полноэкранный режим.<br>— Добавлена галочка оптимизации (FPS) в настройках." },
+        'spawn': { title: "Спавн", text: "Вы появляетесь в центре огромного мира (5000х5000). Мир генерируется процедурно каждый запуск. По всему полю разбросаны лужи, цветы, листья для сна и гнезда ос." },
+        'creatures': { title: "Существа", text: "ОСЫ: Летают днем, спят ночью в гнезде. Если сделать рывок рядом - временно оглушаются и бледнеют.<br>СВЕТЛЯЧКИ: Мирные днем, опасные ночью.<br>ПАУКИ: Сидят на своей паутине, атакуют только если жук попал в сеть ночью." },
+        'objects': { title: "Объекты", text: "ЦВЕТЫ: 4 стадии роста пыльцы. Разные цвета = разные эффекты.<br>ЛУЖИ: Остужают. Грязные - заражают, чистые - очищают.<br>ЛИСТЬЯ: Под ними можно спать (восстанавливает бодрость, ускоряет время)." },
+        'params': { title: "Параметры", text: "❤️ Здоровье: При нуле - смерть.<br>🍏 Еда и 💧 Вода: При истощении отнимают здоровье. Выше 50% дают регенерацию.<br>✨ Чистота: При нуле вызывает тошноту и меняет цвет жука на коричневый.<br>⚡ Бодрость: Тратится на рывок. Восстанавливается во сне.<br>🌡️ Тело: Оптимально 15-30°. Сильный холод или жар вызывают статусные болезни." },
+        'effects': { title: "Эффекты", text: "Отравление жрет здоровье, Регенерация лечит, Жар сушит, Заморозка замедляет." },
+        'time': { title: "Дни и Время", text: "Фаза длится 40 секунд. Полный цикл (8 фаз) = 1 День. Ночью враги становятся опаснее, температура падает." },
+        'env': { title: "Погода и Среда", text: "Зависят от Времени Суток и Фазы Луны. Влажность держится в районе 30-70%." },
+        'surv': { title: "Выживание", text: "Пейте росу, ешьте ягоды, спите под листьями и следите за температурой. Избегайте ос днем и паутины ночью." }
+    };
+    function showGuide(id) { document.getElementById('gTitle').innerHTML = guides[id].title; document.getElementById('gText').innerHTML = guides[id].text; showTab('guideTextTab'); }
+
+    function pauseGame() { if(isDead || uiEditMode) return; isPaused = true; document.getElementById('menu').style.display = 'flex'; hideTabs(); }
+    function resume() { if(isDead || uiEditMode) return; isPaused = false; document.getElementById('menu').style.display = 'none'; }
+    function showTab(t) { let tabs = document.getElementsByClassName('tab-content'); for(let i=0; i<tabs.length; i++) tabs[i].style.display='none'; document.getElementById('mainBtns').style.display='none'; document.getElementById(t).style.display='block'; if(t==='statusTab') updateStatus(); }
+    function hideTabs() { let tabs = document.getElementsByClassName('tab-content'); for(let i=0; i<tabs.length; i++) tabs[i].style.display='none'; document.getElementById('mainBtns').style.display='block'; }
+    
+    function updateStatus() {
+        let s = p.hp>70?"Здоровье: Ок. ":(p.hp>30?"Здоровье: Ранен. ":"Здоровье: ПЛОХО. "); s += p.f<30?"Голоден. ":""; s += p.w<30?"Жажда. ":""; s += p.c<=0?"ПОЛНОСТЬЮ ГРЯЗНЫЙ. ":(p.c<50?"ИСПАЧКАН. ":"");
+        document.getElementById('statText').innerText = s || "Все показатели в норме.";
+    }
+
+    function openStatsBoard() {
+        if (uiEditMode || isDead) return; pauseGame(); showTab('statsDetailsTab');
+        let html = "";
+        function makeTrend(name, diffStr, valStr) {
+            let classN = diffStr > 0 ? "trend-up" : (diffStr < 0 ? "trend-down" : "trend-flat"); let icon = diffStr > 0 ? "▲" : (diffStr < 0 ? "▼" : "➖");
+            return "<div>" + name + ": <span class='" + classN + "'>" + icon + " " + Math.abs(diffStr).toFixed(1) + "/сек</span> (Текущ: " + valStr + ")</div>";
+        }
+        html += makeTrend("Жизнь", statsDiff.hp, Math.floor(p.hp)); html += makeTrend("Еда", statsDiff.f, Math.floor(p.f)); html += makeTrend("Вода", statsDiff.w, Math.floor(p.w)); html += makeTrend("Чистота", statsDiff.c, Math.floor(p.c)); html += makeTrend("Бодрость", statsDiff.e, Math.floor(p.e));
+        document.getElementById('trendContent').innerHTML = html;
+    }
+
+    function applyCheat() {
+        let code = document.getElementById('cheatInput').value.trim().toUpperCase(); let msg = document.getElementById('cheatMsg');
+        if (code === "GODMODE") { isGodMode = !isGodMode; msg.innerText = "Режим Бога: " + (isGodMode?"ВКЛ":"ВЫКЛ"); }
+        else if (code === "BURNME") { setEff("Горение", 10); msg.innerText = "Вы подожжены!"; }
+        else if (code === "FREEZEME") { setEff("Заморозка", 10); msg.innerText = "Вы заморожены!"; }
+        else if (code === "SKIPDAY") { p.age++; msg.innerText = "День пропущен!"; }
+        else if (code === "SWAPTIME") { currentPhase = (currentPhase + 4) % 8; isDay = PHASES[currentPhase].isDay; msg.innerText = "Время суток изменено!"; }
+        else if (code === "HARDMODE") { isHardMode = !isHardMode; msg.innerText = "ХАРДКОР: " + (isHardMode?"ВКЛ":"ВЫКЛ"); msg.style.color="red"; }
+        else { msg.innerText = "Неизвестный код"; }
+        document.getElementById('cheatInput').value = "";
+    }
+
+    // ПОЛНАЯ КАРТА
+    function openFullMap() {
+        if(uiEditMode || isDead) return;
+        pauseGame(); document.getElementById('menu').style.display = 'none';
+        document.getElementById('fullMapMode').style.display = 'flex';
+        let size = Math.min(window.innerWidth * 0.9, window.innerHeight * 0.7);
+        fmCanvas.width = size; fmCanvas.height = size;
+        drawMap(fmctx, size, false); 
+    }
+    function closeFullMap() { document.getElementById('fullMapMode').style.display = 'none'; resume(); }
+
+    function addDmgText(x, y, dmg) {
+        if(!showDmgText || dmg <= 0) return;
+        let size = 16 * (1 + (dmg * 0.005));
+        floatingTexts.push({ x: x, y: y - 20, text: "-" + Math.round(dmg), life: 60, size: size });
+    }
+
+    // ИГРА
+    const WORLD = 5000;
+    const PHASE_TIME = 40;
+    const PHASES = [
+        {name: "Раннее утро", isDay: true, color: "#2e4a2b"}, {name: "Утро", isDay: true, color: "#3a6b32"}, {name: "Полдень", isDay: true, color: "#4caf50"}, {name: "День", isDay: true, color: "#3d7a37"},
+        {name: "Вечер", isDay: false, color: "#2c5228"}, {name: "Сумерки", isDay: false, color: "#1f331d"}, {name: "Ночь", isDay: false, color: "#142212"}, {name: "Полночь", isDay: false, color: "#0a1109"}
+    ];
+    let currentPhase = 0; let cycleTimer = PHASE_TIME; let isDay = PHASES[currentPhase].isDay;
+    
+    const MOON = [ {name: "Прибывающая", tMod: -2.5, hMod: 2.5}, {name: "Нап. прибывшая", tMod: 2.5, hMod: -2.5}, {name: "Полная луна", tMod: 5.0, hMod: -5.0}, {name: "Убывающая", tMod: 2.5, hMod: -2.5}, {name: "Нап. убывшая", tMod: -2.5, hMod: 2.5}, {name: "Пустая луна", tMod: -5.0, hMod: 5.0} ];
+    let curMoonIdx = 0;
+
+    let envTemp = 20.5; let envHum = 50.0; let waterTemp = 20.5; let dirtyWaterTemp = 20.5;
+    let p = { x: 2500, y: 2500, ang: 0, hp: 100, f: 100, w: 100, c: 100, e: 100, temp: 20.0, age: 1, dash: 0, effects: {} };
+    function setEff(name, dur) { p.effects[name] = (isHardMode && (name==="Отравление"||name==="Горение"||name==="Заморозка")) ? dur*1.5 : dur; }
+
+    const effColors = { "Отравление": "#4caf50", "Оглушение": "#9e9e9e", "Регенерация": "#ff69b4", "Скорость": "#00ffff", "Бодрость": "#ffff00", "Медлительность": "#00008b", "Голод": "#4b5320", "Жажда": "#ff0000", "Сытость": "#f5f5dc", "Влажность": "#40e0d0", "Утомление": "#afeeee", "Жар": "#d48a55", "Горение": "#ff5722", "Холод": "#add8e6", "Заморозка": "#0000ff" };
+
+    let idleTime = 0, isSleeping = false, lastHit = 0, frame = 0;
+    let sleepAccel = 1, timeAccumulator = 0;
+
+    let flowers = [], puddles = [], dews = [], wasps = [], berries = [], leaves = [], webs = [], spiders = [], vomits = [], fireflies = [], crumbs = [], mushrooms = [];
+    const nest = {x: 2300, y: 2100};
+
+    function getDist(x1, y1, x2, y2) { return Math.sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2)); }
+
+    const fTypes = ["common", "blue", "purple", "red"];
+    for(let i=0; i<60; i++) flowers.push({ x: Math.random()*WORLD, y: Math.random()*WORLD, stage: 3, timer: 0, type: fTypes[Math.floor(Math.random() * fTypes.length)] });
+    for(let i=0; i<30; i++) puddles.push({x: Math.random()*WORLD, y: Math.random()*WORLD, dirty: Math.random()>0.5});
+    for(let i=0; i<40; i++) dews.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ok: true});
+    for(let i=0; i<15; i++) berries.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ok: true, t: 0});
+    for(let i=0; i<100; i++) crumbs.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ok: true});
+    for(let i=0; i<20; i++) leaves.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ang: Math.random()*6, rotS: (Math.random()-0.5)*0.01});
+    for(let i=0; i<12; i++) { let wx = Math.random()*WORLD, wy = Math.random()*WORLD; webs.push({x: wx, y: wy}); spiders.push({x: wx, y: wy, webX: wx, webY: wy, v: 2.5, ang: 0, stunPulse: 0}); }
+    for(let i=0; i<25; i++) mushrooms.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ok: true});
+    for(let i=0; i<8; i++) wasps.push({x: nest.x+50, y: nest.y+50, target: null, stun: 0, chaseT: 0, peace: 0, dashT: 0, v: 4, slowed: 0, ang: 0, stunPulse: 0});
+    for(let i=0; i<10; i++) fireflies.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ang: Math.random()*6, chaseT: 0, peace: 0, v: 5, stun: 0, slowed: 0, stunPulse: 0});
+
+    document.getElementById('dBtn').addEventListener('touchstart', function(e) {
+        if(uiEditMode || isPaused) return; e.preventDefault();
+        if(p.f > 2 && p.e > 2 && p.dash <= 0 && !p.effects["Оглушение"] && !isDead) { 
+            p.dash = 30; p.f = Math.max(0, p.f - 1); p.e = Math.max(0, p.e - 1); idleTime = 0;
+            let enemies = wasps.concat(fireflies).concat(spiders);
+            for(let i=0; i<enemies.length; i++) {
+                let en = enemies[i];
+                if(getDist(p.x, p.y, en.x, en.y) < 150) { 
+                    let r = Math.random(); if(r < 0.4) { en.stun = 60; en.stunPulse = 60; } else if(r < 1.0) en.slowed = 90; 
+                }
+            }
+        }
+    });
+
+    let joy = { active: false, x: 0, y: 0, vx: 0, vy: 0, id: null };
+    canvas.addEventListener('touchstart', function(e) { if(isPaused || isDead || p.effects["Оглушение"] || uiEditMode) return; if(e.target === canvas) { joy.active = true; joy.id = e.changedTouches[0].identifier; joy.x = e.changedTouches[0].clientX; joy.y = e.changedTouches[0].clientY; }});
+    canvas.addEventListener('touchmove', function(e) { if(!joy.active || isPaused || isDead || p.effects["Оглушение"] || uiEditMode) return; for(let i=0; i<e.changedTouches.length; i++) { let t = e.changedTouches[i]; if(t.identifier === joy.id) { let dx = t.clientX - joy.x, dy = t.clientY - joy.y; let d = Math.sqrt(dx*dx + dy*dy); if(d > 50) { dx=(dx/d)*50; dy=(dy/d)*50; } joy.vx = dx/50; joy.vy = dy/50; p.ang = Math.atan2(dy, dx); } } });
+    function stopJoy(e) { for(let i=0; i<e.changedTouches.length; i++) { if(e.changedTouches[i].identifier === joy.id) { joy.active = false; joy.vx = 0; joy.vy = 0; joy.id = null; } } }
+    canvas.addEventListener('touchend', stopJoy); canvas.addEventListener('touchcancel', stopJoy);
+
+    function applyRepulsion(entity, radius) { let distP = getDist(entity.x, entity.y, p.x, p.y); if(distP > 0 && distP < radius + 20) { let force = ((radius + 20) - distP) * 0.1; entity.x += (entity.x - p.x)/distP * force; entity.y += (entity.y - p.y)/distP * force; } }
+
+    function pDmg(amount) {
+        if(isGodMode) return;
+        p.hp = Math.max(0, p.hp - amount);
+        lastHit = Date.now(); damageFlash = 25;
+        addDmgText(p.x, p.y, amount);
+    }
+
+    function updateGameLogic() {
+        frame++;
+        if (frame % 60 === 0) {
+            statsDiff.hp = p.hp - statsHistory.hp; statsHistory.hp = p.hp;
+            statsDiff.f = p.f - statsHistory.f; statsHistory.f = p.f;
+            statsDiff.w = p.w - statsHistory.w; statsHistory.w = p.w;
+            statsDiff.c = p.c - statsHistory.c; statsHistory.c = p.c;
+            statsDiff.e = p.e - statsHistory.e; statsHistory.e = p.e;
+        }
+        if (isGodMode) { p.hp=100; p.f=100; p.w=100; p.c=100; p.e=100; p.temp=20; }
+
+        let onL = false; for(let i=0; i<leaves.length; i++) { if(getDist(p.x, p.y, leaves[i].x, leaves[i].y) < 100) onL = true; }
+        if(onL && !joy.active) { idleTime++; if(idleTime > 300) isSleeping = true; } else { if(idleTime > 0) idleTime = 0; isSleeping = false; }
+        if(isSleeping && p.e >= 100) { p.e = 100; isSleeping = false; idleTime = -180; }
+
+        let baseSpd = 5; if(p.effects["Скорость"]) baseSpd *= 1.3; if(p.effects["Медлительность"] || p.effects["Заморозка"]) baseSpd *= (p.effects["Заморозка"] ? 0.2 : 0.7); if(p.effects["Жар"] && Math.random()<0.05) baseSpd *= 0.95;
+        let spd = (p.dash > 0 ? 14 : baseSpd); if(p.dash > 0) p.dash--;
+        for(let i=0; i<webs.length; i++) { if(getDist(p.x, p.y, webs[i].x, webs[i].y) < 140) spd *= 0.33; }
+        
+        if(joy.active && !p.effects["Оглушение"]) { p.x = Math.max(0, Math.min(WORLD, p.x + joy.vx * spd)); p.y = Math.max(0, Math.min(WORLD, p.y + joy.vy * spd)); }
+
+        if(frame % 60 === 0) {
+            let targetEnvTemp = [14, 18, 28, 26, 20, 15, 12, 11][currentPhase]; let targetEnvHum = [60, 50, 40, 45, 50, 60, 65, 65][currentPhase]; let m = MOON[curMoonIdx];
+            if(isDay) { targetEnvTemp += m.tMod; targetEnvHum += m.hMod; }
+            let tDelta = (targetEnvTemp - envTemp) * 0.05; envTemp += tDelta;
+            let hDelta = (targetEnvHum - envHum) * 0.05; envHum += hDelta;
+            if (envHum < 30) envHum += (30 - envHum) * 0.1; if (envHum > 70) envHum -= (envHum - 70) * 0.1;
+            if(tDelta < 0 && Math.random() < 0.15) dews.push({x: Math.random()*WORLD, y: Math.random()*WORLD, ok: true});
+            waterTemp += (envTemp - waterTemp) / 30; dirtyWaterTemp += (envTemp - dirtyWaterTemp) / 40;
+
+            let inPuddle = false, inDirty = false;
+            for(let i=0; i<puddles.length; i++) { if(getDist(p.x, p.y, puddles[i].x, puddles[i].y) < 65) { inPuddle = true; if(puddles[i].dirty) inDirty = true; } }
+            let targetT = inPuddle ? (inDirty ? dirtyWaterTemp : waterTemp) : envTemp; let trfRate = inPuddle ? 5 : 20;
+            if(joy.active) targetT -= 2; if(!isDay) targetT -= 3;
+
+            let diff = targetT - p.temp; let mult = diff > 0 ? Math.max(0.1, 1 - (p.temp/50)) : Math.max(0.1, 1 - (-p.temp/30));
+            if(p.effects["Горение"]) p.temp += 0.5; else p.temp += (diff / trfRate) * mult;
+
+            let foodMult = 1.0 + (p.temp > 20 ? (p.temp - 20)*0.1 : 0) + (p.effects["Холод"] ? 0.15 : 0); let waterMult = 1.0 + (p.temp > 20 ? (p.temp - 20)*0.14 : 0);
+            let baseDrain = isSleeping ? 0.2 : 1.0;
+            if(!isGodMode) { p.f = Math.max(0, p.f - (p.effects["Сытость"] ? 0 : baseDrain * foodMult)); p.w = Math.max(0, p.w - (p.effects["Влажность"] ? 0 : baseDrain * waterMult)); }
+            
+            if(isSleeping) p.e = Math.min(100, p.e + 0.3); else if(frame % 900 === 0 && !p.effects["Бодрость"]) p.e = Math.max(0, p.e - 1);
+            if(p.effects["Жар"] && Math.random()<0.33) { p.e = Math.max(0, p.e - 1); p.w = Math.max(0, p.w - 1); }
+            
+            if(p.temp > 36 && Math.random() < (0.002 + (p.temp-36)*0.001) && !p.effects["Жар"]) setEff("Жар", 2 + (p.temp-36)*0.1);
+            if(p.temp > 60 && Math.random() < (0.005 + (p.temp-60)*0.001) && !p.effects["Горение"]) setEff("Горение", 5 + (p.temp-60)*0.1);
+            if(p.temp < 5 && Math.random() < (0.002 + (5-p.temp)*0.001) && !p.effects["Холод"]) setEff("Холод", 2 + (5-p.temp)*0.1);
+            if(p.temp < -20 && Math.random() < (0.005 + (-20-p.temp)*0.001) && !p.effects["Заморозка"]) setEff("Заморозка", 5 + (-20-p.temp)*0.1);
+
+            for(let name in p.effects) {
+                if(name === "Отравление") { pDmg(1); poisonFlash = 15; if(Math.random()<0.001) setEff("Оглушение", 0.5); }
+                if(name === "Регенерация") p.hp = Math.min(100, p.hp + 1);
+                if(name === "Голод") p.f = Math.max(0, p.f - 1);
+                if(name === "Жажда") p.w = Math.max(0, p.w - 1);
+                if(name === "Утомление") p.e = Math.max(0, p.e - 2);
+                if(name === "Горение") { pDmg((p.temp > 0 ? p.temp * 0.3 : 0)); }
+                if(name === "Заморозка") { p.temp -= 0.5; pDmg((p.temp < 0 ? Math.abs(p.temp) * 0.3 : 0)); }
+                p.effects[name]--; if(p.effects[name] <= 0) delete p.effects[name];
+            }
+
+            if(!isGodMode) {
+                let r_f = p.f > 50 ? 2 : (p.f > 0 ? 1 : 0); let r_w = p.w > 50 ? 2 : (p.w > 0 ? 1 : 0); let totalR = r_f + r_w;
+                if (totalR > 0 && (Date.now() - lastHit >= 3000)) { p.hp = Math.min(100, p.hp + totalR * (1 + (regenCombo * 0.25))); regenCombo += (1/60); } else { regenCombo = 0; }
+                if (p.f <= 0) { pDmg(1); if(Math.random() < 0.5) setEff("Утомление", 5); }
+                if (p.w <= 0) { pDmg(1); if(Math.random() < 0.8) setEff("Утомление", 5); }
+                if (p.c <= 0) { pDmg(1); if(Math.random()<0.001) setEff("Оглушение", 0.5); }
+                if (p.c < 50 && Math.random() < 0.1) setEff("Медлительность", 5);
+            }
+            
+            cycleTimer--;
+            if(cycleTimer <= 0) { 
+                currentPhase = (currentPhase + 1) % 8; cycleTimer = PHASE_TIME; isDay = PHASES[currentPhase].isDay;
+                if(currentPhase === 0) { p.age++; curMoonIdx = (curMoonIdx + 1) % 6; }
+                if(!isDay) for(let i=0; i<mushrooms.length; i++) mushrooms[i].ok = true; 
+            }
+
+            for(let i=0; i<flowers.length; i++) { let f=flowers[i]; if(f.stage < 3) { f.timer++; if(f.timer >= 10) { f.stage++; f.timer = 0; } } }
+            if(!isDay) { for(let i=0; i<mushrooms.length; i++) { if(!mushrooms[i].ok && Math.random()<0.05) mushrooms[i].ok = true; } }
+
+            if (p.hp <= 0 && !isDead && !isGodMode) {
+                isDead = true; document.getElementById('deathScreen').style.display = 'flex';
+                if(p.effects["Горение"]) document.getElementById('deathReason').innerText = "Вы сгорели заживо.";
+                else if(p.effects["Заморозка"]) document.getElementById('deathReason').innerText = "Вы превратились в лед.";
+                else if (p.f <= 0) document.getElementById('deathReason').innerText = "Вы умерли от истощения.";
+                else if (p.w <= 0) document.getElementById('deathReason').innerText = "Вы умерли от обезвоживания.";
+                else if (p.c <= 0) document.getElementById('deathReason').innerText = "Вы умерли от заражения грязью.";
+                else document.getElementById('deathReason').innerText = "Жук пал жертвой опасностей мира.";
+            }
+        }
+        
+        for(let i=0; i<leaves.length; i++) leaves[i].ang += leaves[i].rotS;
+
+        let hmMult = isHardMode ? 1.5 : 1.0; let dmgMult = isHardMode ? 1.25 : 1.0; let aggroRadius = (p.c < 25 ? 350 : 250) * hmMult;
+        
+        for(let idx=0; idx<wasps.length; idx++) {
+            let w = wasps[idx]; applyRepulsion(w, 15); if(w.stunPulse > 0) w.stunPulse--; if(w.stun > 0) { w.stun--; continue; }
+            let groupX = 0, groupY = 0, count = 0;
+            for(let j=0; j<wasps.length; j++) { let other=wasps[j]; if (w !== other && getDist(w.x, w.y, other.x, other.y) < 150) { groupX += other.x; groupY += other.y; count++; } }
+            if (count > 0 && isDay && w.peace > 0) { w.x += ((groupX/count) - w.x) * 0.015; w.y += ((groupY/count) - w.y) * 0.015; }
+
+            let dP = getDist(w.x, w.y, p.x, p.y); let curV = (w.slowed > 0 ? w.v * 0.4 : w.v) * hmMult; if(w.slowed > 0) w.slowed--;
+            if(!isDay) { w.ang = Math.atan2(nest.y-w.y, nest.x-w.x); w.x += Math.cos(w.ang)*curV; w.y += Math.sin(w.ang)*curV; }
+            else if(!isSleeping && dP < aggroRadius && w.peace <= 0) {
+                w.chaseT++; w.ang = Math.atan2(p.y-w.y, p.x-w.x); let dashV = w.dashT > 0 ? curV*2.5 : curV; w.x += Math.cos(w.ang)*dashV; w.y += Math.sin(w.ang)*dashV;
+                if(w.dashT > 0) w.dashT--; else if(frame%200===0) w.dashT=20;
+                if(w.chaseT > 600) { w.peace = 900; w.chaseT = 0; }
+                if(dP < 40 && Date.now()-lastHit > 1000) { pDmg(15*dmgMult); if(Math.random() < 0.03*hmMult) setEff("Отравление", 5); }
+            } else {
+                if(w.peace > 0) w.peace--;
+                if(!w.target || w.target.stage < 3) { for(let i=0; i<flowers.length; i++) { let tf = flowers[i]; let tgtOk = true; for(let iw=0; iw<wasps.length; iw++) { if(wasps[iw]!==w && wasps[iw].target===tf) tgtOk=false; } if(tf.stage === 3 && getDist(w.x,w.y,tf.x,tf.y) < 1000 && tgtOk) { w.target = tf; break; } } }
+                if(w.target) { w.ang = Math.atan2(w.target.y-w.y, w.target.x-w.x); w.x += Math.cos(w.ang)*curV; w.y += Math.sin(w.ang)*curV; if(getDist(w.x,w.y,w.target.x,w.target.y)<20) { w.target.stage=0; w.target.timer=0; w.target=null; } } 
+                else { w.x += Math.sin(frame/30+idx)*2; w.y += Math.cos(frame/30+idx)*2; w.ang = Math.atan2(Math.cos(frame/30+idx)*2, Math.sin(frame/30+idx)*2); }
+            }
+        }
+
+        if(!isDay) {
+            for(let i=0; i<fireflies.length; i++) {
+                let ff = fireflies[i]; applyRepulsion(ff, 12); if(ff.stunPulse > 0) ff.stunPulse--; if(ff.stun > 0) { ff.stun--; continue; }
+                let dP = getDist(ff.x, ff.y, p.x, p.y); let curV = (ff.slowed > 0 ? ff.v * 0.4 : ff.v) * hmMult; if(ff.slowed > 0) ff.slowed--;
+                if(!isSleeping && dP < aggroRadius && ff.peace <= 0) {
+                    ff.chaseT++; ff.ang = Math.atan2(p.y-ff.y, p.x-ff.x); ff.x += Math.cos(ff.ang)*curV; ff.y += Math.sin(ff.ang)*curV;
+                    if(ff.chaseT > 600) { ff.peace = 900; ff.chaseT = 0; }
+                    if(dP < 40 && Date.now()-lastHit > 1000) { pDmg(20*dmgMult); }
+                } else { if(ff.peace > 0) ff.peace--; ff.ang += 0.02; ff.x += Math.cos(ff.ang)*2; ff.y += Math.sin(ff.ang)*2; }
+            }
+        }
+
+        for(let i=0; i<spiders.length; i++) {
+            let sp = spiders[i]; applyRepulsion(sp, 14); if(sp.stunPulse > 0) sp.stunPulse--;
+            let dP = getDist(p.x, p.y, sp.webX, sp.webY);
+            if(!isDay && !isSleeping && dP < 140) { 
+                sp.ang = Math.atan2(p.y - sp.y, p.x - sp.x); sp.x += Math.cos(sp.ang) * sp.v * hmMult; sp.y += Math.sin(sp.ang) * sp.v * hmMult;
+                if(getDist(sp.x, sp.y, p.x, p.y) < 30 && Date.now()-lastHit > 1000) { pDmg(30*dmgMult); setEff("Медлительность", 3); }
+            } else { let distToCenter = getDist(sp.x, sp.y, sp.webX, sp.webY); if(distToCenter > 5) { sp.ang = Math.atan2(sp.webY - sp.y, sp.webX - sp.x); sp.x += Math.cos(sp.ang) * (isDay ? 10 : sp.v); sp.y += Math.sin(sp.ang) * (isDay ? 10 : sp.v); } }
+        }
+
+        for(let i=0; i<flowers.length; i++) { let f = flowers[i]; if(f.stage > 0 && getDist(p.x, p.y, f.x, f.y) < 50) { if(p.c <= 0) { pDmg(15); vomits.push({x: p.x-Math.cos(p.ang)*60, y: p.y-Math.sin(p.ang)*60}); } else { let foodGain = f.stage === 1 ? 1 : (f.stage === 2 ? 10 : 20); p.f = Math.min(100, p.f + foodGain); p.c = Math.max(0, p.c - 5); if(f.type === "common" && Math.random()<0.04) { let r2=Math.random(); if(r2<0.33) setEff("Бодрость", 10); else if(r2<0.66) setEff("Сытость", 15); else setEff("Скорость", 10); } else if(f.type === "blue") { if(Math.random()<0.07) setEff("Скорость", 3); else if(Math.random()<0.04) setEff("Регенерация", 10); } else if(f.type === "purple" && Math.random()<0.12) { setEff("Медлительность", 8); setEff("Регенерация", 8); } else if(f.type === "red") { p.hp = Math.min(100, p.hp + f.stage); if(Math.random()<0.01) setEff("Жажда", 10); } } f.stage = 0; f.timer = 0; } }
+        for(let i=0; i<berries.length; i++) { let b=berries[i]; if(b.ok && getDist(p.x, p.y, b.x, b.y) < 55) { if(p.c <= 0) { pDmg(20); vomits.push({x: p.x-Math.cos(p.ang)*70, y: p.y-Math.sin(p.ang)*70}); } else { p.f = Math.min(100, p.f+40); p.c = Math.max(0, p.c-10); if(Math.random()<0.02) setEff("Регенерация", 10); } b.ok = false; b.t = Date.now()+30000; }}
+        for(let i=0; i<dews.length; i++) { let d=dews[i]; if(d.ok && getDist(p.x, p.y, d.x, d.y) < 30) { p.w = Math.min(100, p.w+15); p.c = Math.min(100, p.c+10); d.ok = false; setTimeout(function(){d.ok=true;}, 20000); }}
+        for(let i=0; i<crumbs.length; i++) { let c=crumbs[i]; if(c.ok && getDist(p.x,p.y,c.x,c.y)<30) { p.f = Math.min(100, p.f+2); if(Math.random() < 0.005) setEff("Сытость", 15); c.ok = false; setTimeout(function(){c.ok=true;}, 15000); }}
+        if(!isDay) { for(let i=0; i<mushrooms.length; i++) { let m = mushrooms[i]; if(m.ok && getDist(p.x, p.y, m.x, m.y) < 35) { m.ok = false; if(p.c <= 0) { pDmg(25); vomits.push({x: p.x-Math.cos(p.ang)*50, y: p.y-Math.sin(p.ang)*50}); } else { p.f = Math.min(100, p.f + 25); p.w = Math.min(100, p.w + 15); p.c = Math.max(0, p.c - 15); let r = Math.random(); if(r < 0.2) setEff("Отравление", 8); else if (r < 0.3) setEff("Медлительность", 10); } } } }
+        for(let i=0; i<puddles.length; i++) { let pd = puddles[i]; if(getDist(p.x,p.y,pd.x,pd.y)<65) { let preW = p.w; p.w = Math.min(100, p.w+0.3); let gain = p.w - preW; if(Math.random() < gain * 0.0003) setEff("Влажность", 10); if(pd.dirty) { p.c = Math.max(0, p.c-0.2); if(Math.random() < gain * 0.0003) setEff("Медлительность", 10); } else p.c = Math.min(100, p.c+0.4); } }
+        for(let i=vomits.length-1; i>=0; i--) { let v = vomits[i]; if(getDist(p.x, p.y, v.x, v.y) < 40) { pDmg(20); vomits.splice(i, 1); if(Math.random() < 0.5) setEff("Отравление", 5); } }
+    }
+
+    function drawMap(context, cSize, isMini) {
+        context.clearRect(0, 0, cSize, cSize);
+        let camX = 0, camY = 0, scale = cSize / WORLD;
+        if(isMini && mapFollowsPlayer) {
+            scale = cSize / 2500;
+            camX = p.x - (cSize/2)/scale; camY = p.y - (cSize/2)/scale;
+            camX = Math.max(0, Math.min(WORLD - cSize/scale, camX)); camY = Math.max(0, Math.min(WORLD - cSize/scale, camY));
+        }
+        context.save(); context.scale(scale, scale); context.translate(-camX, -camY);
+
+        function drawObj(arr, color, size) { context.fillStyle = color; for(let i=0; i<arr.length; i++) { context.fillRect(arr[i].x - size/2, arr[i].y - size/2, size, size); } }
+        drawObj(puddles, "#607d8b", 120); drawObj(flowers, "#9c27b0", 50); drawObj(leaves, "#4caf50", 100); 
+        drawObj(berries, "#8d6e63", 30); drawObj(mushrooms, "#8d6e63", 30);
+        drawObj(wasps, "#f44336", 40); drawObj(spiders, "#f44336", 40); drawObj(fireflies, "#f44336", 40);
+        
+        // Увеличенная голубая стрелка жука
+        context.save(); context.translate(p.x, p.y); context.rotate(p.ang); context.fillStyle = "#00ffff"; context.beginPath(); context.moveTo(80, 0); context.lineTo(-60, 60); context.lineTo(-60, -60); context.fill(); context.restore();
+        context.restore();
+
+        if (isMini && mapFollowsPlayer) return; 
+        context.fillStyle = "rgba(255,255,255,0.7)"; context.font = "bold 14px sans-serif";
+        context.fillText("N", cSize/2 - 5, 15); context.fillText("S", cSize/2 - 5, cSize - 5); context.fillText("W", 5, cSize/2 + 5); context.fillText("E", cSize - 18, cSize/2 + 5);
+    }
+
+    function loop() {
+        let now = performance.now();
+        framesCount++;
+        if(now - lastFpsTime >= 1000) { currentFps = framesCount; framesCount = 0; lastFpsTime = now; document.getElementById('fps_v').innerText = currentFps; }
+
+        if(!isPaused && !isDead) {
+            if(showDebug) { document.getElementById('dx_v').innerText = Math.round(p.x); document.getElementById('dy_v').innerText = Math.round(p.y); document.getElementById('de_v').innerText = wasps.length + fireflies.length + spiders.length; }
+
+            if(isSleeping) sleepAccel = Math.min(10, sleepAccel + 0.05); else sleepAccel = 1;
+            timeAccumulator += sleepAccel;
+            while(timeAccumulator >= 1) { updateGameLogic(); timeAccumulator -= 1; }
+
+            sleepFlash = isSleeping ? Math.min(40, sleepFlash+1) : Math.max(0, sleepFlash-2);
+            document.getElementById('sleepMsg').style.display = isSleeping ? 'block' : 'none';
+            document.getElementById('accel_v').innerText = "x" + sleepAccel.toFixed(1);
+            
+            document.getElementById('hp_v').innerText = "❤️ Жизнь: " + Math.floor(p.hp); document.getElementById('fo_v').innerText = "🍏 Еда: " + Math.floor(p.f); document.getElementById('wa_v').innerText = "💧 Вода: " + Math.floor(p.w); document.getElementById('cl_v').innerText = "✨ Чистота: " + Math.floor(p.c); document.getElementById('en_v').innerText = "⚡ Бодрость: " + Math.floor(p.e);
+            document.getElementById('day_v').innerText = "📅 День: " + p.age + (isHardMode?" (HARD)":"");
+            document.getElementById('cy_v').innerText = (isDay ? "☀️ " : "🌙 ") + PHASES[currentPhase].name; document.getElementById('cy_v').style.color = isDay ? "#ffeb3b" : "#9c27b0";
+            document.getElementById('tm_v').innerText = "Смена через: " + cycleTimer + "с";
+            
+            document.getElementById('bt_temp_v').innerText = "🌡️ Тело: " + p.temp.toFixed(1) + "°C"; document.getElementById('bt_temp_v').style.color = p.temp > 36 ? "#ff5722" : (p.temp < 5 ? "#00bcd4" : "#8bc34a");
+            document.getElementById('wt_air').innerText = "Возд: " + envTemp.toFixed(1) + "°C"; document.getElementById('wt_hum').innerText = "Влаж: " + envHum.toFixed(1) + "%"; document.getElementById('wt_water').innerText = "Вода: " + waterTemp.toFixed(1) + "°C"; document.getElementById('wt_moon').innerText = "Луна: " + MOON[curMoonIdx].name;
+            
+            let effHtml = ""; for(let key in p.effects) effHtml += "<span style='color:" + effColors[key] + "'>" + key + " (" + Math.ceil(p.effects[key]) + "с)</span><br>"; document.getElementById('effs').innerHTML = effHtml;
+
+            if(showMap) drawMap(mctx, mmCanvas.width, true);
+        }
+
+        if(isDead && damageFlash < 100) damageFlash += 2;
+
+        ctx.setTransform(1,0,0,1,0,0);
+        ctx.fillStyle = PHASES[currentPhase].color; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.save(); ctx.translate(canvas.width/2 - p.x*zoom, canvas.height/2 - p.y*zoom); ctx.scale(zoom, zoom);
+        
+        ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 10; ctx.strokeRect(0,0,WORLD,WORLD);
+
+        for(let i=0; i<puddles.length; i++) { let pd = puddles[i]; ctx.fillStyle = pd.dirty ? "rgba(101, 67, 33, 0.7)" : "rgba(64, 164, 223, 0.7)"; ctx.beginPath(); ctx.arc(pd.x, pd.y, 65, 0, Math.PI*2); ctx.fill(); }
+        for(let i=0; i<webs.length; i++) { let w = webs[i]; ctx.strokeStyle = "rgba(255, 255, 255, 0.3)"; ctx.lineWidth = 2; ctx.beginPath(); for(let r=20; r<=140; r+=30) { ctx.arc(w.x, w.y, r, 0, Math.PI*2); } for(let a=0; a<Math.PI*2; a+=Math.PI/4) { ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(a)*140, w.y + Math.sin(a)*140); } ctx.stroke(); }
+
+        let fColorMap = {"common":"#e91e63", "blue":"#03a9f4", "purple":"#9c27b0", "red":"#f44336"};
+        for(let i=0; i<flowers.length; i++) { let f = flowers[i]; ctx.fillStyle = fColorMap[f.type]; for(let j=0; j<5; j++) { ctx.beginPath(); ctx.arc(f.x + Math.cos(Math.PI*2/5*j)*25, f.y + Math.sin(Math.PI*2/5*j)*25, 20, 0, Math.PI*2); ctx.fill(); } if(f.stage > 0) { ctx.fillStyle = "rgba(255, 235, 59, " + (f.stage===1 ? 0.4 : (f.stage===2 ? 0.7 : 1)) + ")"; ctx.beginPath(); ctx.arc(f.x, f.y, 15, 0, Math.PI*2); ctx.fill(); } }
+
+        for(let i=0; i<berries.length; i++) { let b=berries[i]; if(b.ok) { ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, Math.PI*2); ctx.fill(); }}
+        for(let i=0; i<dews.length; i++) { let d=dews[i]; if(d.ok) { ctx.fillStyle = "#00ffff"; ctx.beginPath(); ctx.arc(d.x, d.y, 8, 0, Math.PI*2); ctx.fill(); }}
+        for(let i=0; i<crumbs.length; i++) { let c=crumbs[i]; if(c.ok) { ctx.fillStyle = "#f5deb3"; ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI*2); ctx.fill(); }}
+        if(!isDay) { for(let i=0; i<mushrooms.length; i++) { let m=mushrooms[i]; if(m.ok) { ctx.fillStyle = "#fff"; ctx.fillRect(m.x-4, m.y-5, 8, 15); ctx.fillStyle = "#8a2be2"; ctx.beginPath(); ctx.arc(m.x, m.y-5, 12, Math.PI, 0); ctx.fill(); } } }
+        for(let i=0; i<vomits.length; i++) { let v=vomits[i]; ctx.fillStyle = "#8bc34a"; ctx.beginPath(); ctx.arc(v.x, v.y, 15, 0, Math.PI*2); ctx.fill(); }
+        
+        ctx.fillStyle = "#d2b48c"; ctx.beginPath(); ctx.arc(nest.x, nest.y, 80, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#8b4513"; ctx.beginPath(); ctx.arc(nest.x+20, nest.y-10, 20, 0, Math.PI*2); ctx.fill();
+
+        for(let i=0; i<spiders.length; i++) { 
+            let sp = spiders[i]; ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.ang); 
+            ctx.globalAlpha = sp.stunPulse > 0 ? (0.3 + Math.abs(Math.sin(frame/5))*0.7) : 1.0;
+            ctx.fillStyle = isDay ? "rgba(0,0,0,0.2)" : "#000"; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI*2); ctx.fill(); 
+            if(!isDay) { ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(8, -4, 2, 0, Math.PI*2); ctx.arc(8, 4, 2, 0, Math.PI*2); ctx.fill(); } 
+            ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2; for(let j=0; j<8; j++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(Math.PI/4*j)*25, Math.sin(Math.PI/4*j)*25); ctx.stroke(); } 
+            ctx.restore(); 
+        }
+        for(let i=0; i<wasps.length; i++) { 
+            let w = wasps[i]; ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.ang); 
+            if(!isDay) ctx.globalAlpha = 0.3; else ctx.globalAlpha = w.stunPulse > 0 ? (0.3 + Math.abs(Math.sin(frame/5))*0.7) : 1.0;
+            ctx.fillStyle = "#ffeb3b"; ctx.fillRect(-15, -10, 30, 20); ctx.fillStyle = "#000"; ctx.fillRect(-5, -10, 10, 20); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.beginPath(); ctx.arc(0, -15, 10, 0, Math.PI*2); ctx.arc(0, 15, 10, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.moveTo(-15, -5); ctx.lineTo(-25, 0); ctx.lineTo(-15, 5); ctx.fill(); ctx.beginPath(); ctx.arc(15, 0, 8, 0, Math.PI*2); ctx.fill(); 
+            ctx.restore(); 
+        }
+        for(let i=0; i<fireflies.length; i++) { 
+            let ff = fireflies[i]; ctx.save(); ctx.translate(ff.x, ff.y); ctx.rotate(ff.ang); 
+            ctx.globalAlpha = ff.stunPulse > 0 ? (0.3 + Math.abs(Math.sin(frame/5))*0.7) : 1.0;
+            if(isDay) { ctx.fillStyle = "rgba(173, 255, 47, 0.3)"; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.fill(); } 
+            else { let grad = ctx.createRadialGradient(0, 0, 5, 0, 0, 40); grad.addColorStop(0, "rgba(173, 255, 47, 1)"); grad.addColorStop(1, "rgba(173, 255, 47, 0)"); ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(6, -3, 1.5, 0, Math.PI*2); ctx.arc(6, 3, 1.5, 0, Math.PI*2); ctx.fill(); } 
+            ctx.restore(); 
+        }
+
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+        ctx.fillStyle = p.c <= 0 ? "#5c4033" : "#8b4513"; // Полная грязь ровно при 0
+        ctx.beginPath(); ctx.ellipse(0, 0, 25, 18, 0, 0, Math.PI*2); ctx.fill();
+        if(p.c < 50 && p.c > 0) { ctx.fillStyle = "#4a3020"; ctx.beginPath(); ctx.arc(-10, 5, 6, 0, Math.PI*2); ctx.arc(5, -6, 5, 0, Math.PI*2); ctx.arc(12, 6, 4, 0, Math.PI*2); ctx.fill(); } // Пятна до 50
+        ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(15, -8, 4, 0, Math.PI*2); ctx.arc(15, 8, 4, 0, Math.PI*2); ctx.fill();
+        if(p.dash > 0) { ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 4; ctx.stroke(); }
+        ctx.restore();
+
+        for(let i=0; i<leaves.length; i++) { let l = leaves[i]; ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.ang); ctx.fillStyle = "rgba(34, 139, 34, 0.85)"; ctx.beginPath(); ctx.ellipse(0, 0, 60, 30, 0, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = "#006400"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(50, 0); ctx.stroke(); ctx.restore(); }
+
+        for(let i=floatingTexts.length-1; i>=0; i--) {
+            let ft = floatingTexts[i];
+            ctx.fillStyle = "rgba(255, 0, 0, " + (ft.life/60) + ")";
+            ctx.font = "bold " + ft.size + "px sans-serif";
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ft.y -= 1; ft.life--;
+            if(ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        ctx.restore();
+
+        // Оптимизированный рендер вспышек через Canvas, а не через создание HTML элементов
+        ctx.setTransform(1,0,0,1,0,0);
+        let effLayer = document.getElementById('flashLayer');
+        let uiOnTop = document.getElementById('c_uiTop').checked;
+        
+        if (uiOnTop) {
+            // Если UI поверх, рисуем на отдельном HTML слое позади UI
+            effLayer.style.display = 'block';
+            let overlayHTML = "";
+            if(damageFlash > 0) { overlayHTML += "<div style='position:absolute; width:100%; height:100%; background: rgba(255,0,0," + ((damageFlash/100)*flashMultiplier) + ");'></div>"; if(!isDead) damageFlash--; }
+            if(poisonFlash > 0) { overlayHTML += "<div style='position:absolute; width:100%; height:100%; background: rgba(76,175,80," + ((poisonFlash/100)*flashMultiplier) + ");'></div>"; poisonFlash--; }
+            if(sleepFlash > 0) { overlayHTML += "<div style='position:absolute; width:100%; height:100%; background: rgba(0,0,0," + ((sleepFlash/60)*flashMultiplier) + ");'></div>"; }
+            effLayer.innerHTML = overlayHTML;
+        } else {
+            // Если UI не поверх, рисуем сверхбыстро прямо на основном канвасе поверх всего
+            effLayer.style.display = 'none';
+            if(damageFlash > 0) { ctx.fillStyle = "rgba(255, 0, 0, " + ((damageFlash/100)*flashMultiplier) + ")"; ctx.fillRect(0,0,canvas.width,canvas.height); if(!isDead) damageFlash--; }
+            if(poisonFlash > 0) { ctx.fillStyle = "rgba(76, 175, 80, " + ((poisonFlash/100)*flashMultiplier) + ")"; ctx.fillRect(0,0,canvas.width,canvas.height); poisonFlash--; }
+            if(sleepFlash > 0) { ctx.fillStyle = "rgba(0, 0, 0, " + ((sleepFlash/60)*flashMultiplier) + ")"; ctx.fillRect(0,0,canvas.width,canvas.height); }
+        }
+        
+        requestAnimationFrame(loop);
+    }
+    
+    loop();
+</script>
+</body>
+</html>
